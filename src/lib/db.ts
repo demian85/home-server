@@ -7,6 +7,7 @@ import { errorDetails } from './log-error.js'
 interface SystemStatus {
   voltage: number | null
   powerGridVoltage: number | null
+  powerGridVoltageReportedAt: number | null
   lowVoltage: boolean
   voltageMismatch: boolean
   autoTemp: boolean
@@ -72,14 +73,27 @@ export async function getSystemStatus(): Promise<SystemStatus> {
   return {
     voltage: data.voltage ? +data.voltage : null,
     powerGridVoltage: data.powerGridVoltage ? +data.powerGridVoltage : null,
+    powerGridVoltageReportedAt: data.powerGridVoltageReportedAt
+      ? Number(data.powerGridVoltageReportedAt)
+      : null,
     lowVoltage: data.lowVoltage === 'true' ? true : false,
     voltageMismatch: data.voltageMismatch === 'true' ? true : false,
     autoTemp: data.autoTemp === 'false' ? false : true,
   } as SystemStatus
 }
 
+export async function setPowerGridVoltage(voltage: number, reportedAt: number) {
+  await redisClient.hSet('home_server:__status', {
+    powerGridVoltage: voltage,
+    powerGridVoltageReportedAt: Number.isFinite(reportedAt) ? reportedAt : '',
+  })
+}
+
 export async function setSystemStatus(
-  key: keyof SystemStatus,
+  key: Exclude<
+    keyof SystemStatus,
+    'powerGridVoltage' | 'powerGridVoltageReportedAt'
+  >,
   value: string | number | boolean | null
 ) {
   await redisClient.hSet(

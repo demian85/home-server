@@ -29,6 +29,6 @@
 
 ## Device-specific behavior
 
-- `shelly-powergrid-input.ts` stores nonzero grid readings in `powerGridVoltage`. The main-voltage handler compares against this value on its next reading.
+- `shelly-powergrid-input.ts` stores nonzero grid readings with their report time, using receipt time if the device omits it. The main-voltage handler compares readings through 15 minutes of age. When the grid reading is stale or its age is unknown, it silently clears any active mismatch.
 - `shelly-i3-buttons.ts` handles short presses (`S`). Input 0 selects on/off by event count and input 1 cycles bulb presets via `src/lib/shelly.ts`.
 - `sonoff-water-pump.ts` infers flow from wattage after a five-second startup window. Each POWER report clears its in-memory list of previously sent flow warnings.

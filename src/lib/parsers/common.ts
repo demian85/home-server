@@ -14,6 +14,8 @@ import { Parser, PowerStatus, TasmotaSensorPayload } from '@lib/types.js'
 import { DateTime } from 'luxon'
 import { getDevice } from '../../../src/config.js'
 
+const maxGridReportAgeMs = 15 * 60 * 1000
+
 export function lwtParser(deviceId: string): Parser {
   return async (payload: unknown) => {
     const deviceName = getDevice(deviceId)?.name
@@ -65,12 +67,24 @@ export function voltageParser(): Parser {
       return
     }
 
-    const { lowVoltage, powerGridVoltage, voltageMismatch } =
-      await getSystemStatus()
+    const {
+      lowVoltage,
+      powerGridVoltage,
+      powerGridVoltageReportedAt,
+      voltageMismatch,
+    } = await getSystemStatus()
 
     await setSystemStatus('voltage', voltage)
 
-    if (powerGridVoltage) {
+    const gridReportAge =
+      powerGridVoltageReportedAt === null
+        ? Infinity
+        : Date.now() - powerGridVoltageReportedAt
+    if (
+      powerGridVoltage &&
+      gridReportAge >= 0 &&
+      gridReportAge <= maxGridReportAgeMs
+    ) {
       const voltageDiff = Math.abs(powerGridVoltage - voltage)
       if (voltageDiff >= 10 && !voltageMismatch) {
         sendNotification(
@@ -85,6 +99,8 @@ export function voltageParser(): Parser {
         )
         await setSystemStatus('voltageMismatch', false)
       }
+    } else if (voltageMismatch) {
+      await setSystemStatus('voltageMismatch', false)
     }
 
     if (voltage <= 202 && !lowVoltage) {
