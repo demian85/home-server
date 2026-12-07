@@ -1,5 +1,5 @@
 import { Parser, TasmotaSensorPayload } from '@lib/types.js'
-import { setDeviceStatus, setSystemStatus } from '@lib/db.js'
+import { setDeviceStatus, setPowerGridVoltage } from '@lib/db.js'
 import { sendNotification } from '@lib/telegram/index.js'
 
 const deviceId = 'shelly-powergrid-input'
@@ -23,7 +23,8 @@ const parsers: Record<string, Parser> = {
       return
     }
 
-    await setSystemStatus('powerGridVoltage', powerGridVoltage)
+    const reportedAt = data.Time ? Date.parse(data.Time) : Date.now()
+    await setPowerGridVoltage(powerGridVoltage, reportedAt)
   },
 }
 
